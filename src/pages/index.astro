@@ -18,8 +18,13 @@ const sites = await Promise.all(
 const categories = [...new Set(sites.map((s) => s.category))];
 const grouped = categories.map((c) => ({ name: c, items: sites.filter((s) => s.category === c) }));
 
-const BILIBILI = 'https://space.bilibili.com/27619688';
-const GITHUB = 'https://github.com/zuoliangyu';
+const BILIBILI_MID = '27619688';
+const BILIBILI = `https://space.bilibili.com/${BILIBILI_MID}`;
+const GITHUB_USER = 'zuoliangyu';
+const GITHUB = `https://github.com/${GITHUB_USER}`;
+const QQ_GROUP = '1019721429';
+// 哔哩哔哩接口不允许浏览器跨域，借用图灵完备攻略站上的 Netlify Function 转发（已开放跨域）
+const BILIBILI_API = `https://turing-complete-guide.netlify.app/api/bilibili?mid=${BILIBILI_MID}`;
 
 // GitHub linguist 配色，用于卡片上的语言圆点
 const LANG_COLOR: Record<string, string> = {
@@ -59,14 +64,34 @@ const fmtDate = (iso: string) =>
         </p>
       </div>
       <nav class="social" aria-label="作者主页">
-        <a class="social-link bilibili" href={BILIBILI}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 2.6a1 1 0 0 1 1.4 0L11 5h2l2.4-2.4a1 1 0 1 1 1.4 1.4L15.8 5H18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h2.2l-1-1a1 1 0 0 1 0-1.4ZM6 7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H6Zm2.5 4a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 8.5 11Zm7 0a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 15.5 11Z" /></svg>
-          哔哩哔哩
+        <a class="social-card github" href={GITHUB}>
+          <span class="social-avatar">
+            <img data-profile="github-avatar" src={`https://github.com/${GITHUB_USER}.png?size=96`} alt="" width="40" height="40" loading="lazy" />
+          </span>
+          <span class="social-text">
+            <strong data-profile="github-name">{GITHUB_USER}</strong>
+            <small>GitHub</small>
+          </span>
         </a>
-        <a class="social-link" href={GITHUB}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.58 9.58 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" /></svg>
-          GitHub
+        <a class="social-card bilibili" href={BILIBILI}>
+          <span class="social-avatar">
+            <img data-profile="bili-avatar" alt="" width="40" height="40" referrerpolicy="no-referrer" hidden />
+            <svg data-profile="bili-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 2.6a1 1 0 0 1 1.4 0L11 5h2l2.4-2.4a1 1 0 1 1 1.4 1.4L15.8 5H18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h2.2l-1-1a1 1 0 0 1 0-1.4ZM6 7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H6Zm2.5 4a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 8.5 11Zm7 0a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 15.5 11Z" /></svg>
+          </span>
+          <span class="social-text">
+            <strong data-profile="bili-name">哔哩哔哩</strong>
+            <small>哔哩哔哩</small>
+          </span>
         </a>
+        <button type="button" class="social-card group" data-copy={QQ_GROUP} title="点击复制群号">
+          <span class="social-avatar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-6 1.3-6 3.5V19h12v-2.5C14 14.3 10.7 13 8 13Zm8 0c-.3 0-.7 0-1.1.1 1.3.9 2.1 2 2.1 3.4V19h5v-2.5c0-2.2-3.3-3.5-6-3.5Z" /></svg>
+          </span>
+          <span class="social-text">
+            <strong>{QQ_GROUP}</strong>
+            <small data-copy-label>交流群（QQ）· 点击复制</small>
+          </span>
+        </button>
       </nav>
     </header>
 
@@ -123,10 +148,49 @@ const fmtDate = (iso: string) =>
       <span>© {buildTime.getFullYear()} 左岚</span>
       <a href={BILIBILI}>哔哩哔哩</a>
       <a href={GITHUB}>GitHub</a>
+      <span>交流群（QQ）{QQ_GROUP}</span>
       <span>数据更新于 {fmtDate(buildTime.toISOString())}</span>
       <a href="https://zuoliangyu.github.io/">备用地址（GitHub Pages）</a>
     </footer>
 
+    <script define:vars={{ GITHUB_USER, BILIBILI_API }}>
+      // 打开页面时实时获取 GitHub 和哔哩哔哩的头像、昵称；取不到时保留默认显示
+      const $ = (k) => document.querySelector(`[data-profile="${k}"]`);
+      const cached = async (key, load) => {
+        try { const hit = sessionStorage.getItem(key); if (hit) return JSON.parse(hit); } catch {}
+        const v = await load();
+        try { sessionStorage.setItem(key, JSON.stringify(v)); } catch {}
+        return v;
+      };
+      cached('profile-github', async () => {
+        const r = await fetch(`https://api.github.com/users/${GITHUB_USER}`);
+        if (!r.ok) throw new Error(r.status);
+        const u = await r.json();
+        return { name: u.name || u.login, avatar: u.avatar_url };
+      }).then((u) => {
+        $('github-name').textContent = u.name;
+        $('github-avatar').src = u.avatar;
+      }).catch(() => {});
+      cached('profile-bili', async () => {
+        const r = await fetch(BILIBILI_API);
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      }).then((u) => {
+        $('bili-name').textContent = u.name;
+        const img = $('bili-avatar');
+        img.onload = () => { img.hidden = false; $('bili-icon').remove(); };
+        img.src = u.face + '@96w_96h_1c.webp';
+      }).catch(() => {});
+      // 点击复制群号
+      const group = document.querySelector('[data-copy]');
+      const label = group.querySelector('[data-copy-label]');
+      const original = label.textContent;
+      group.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(group.dataset.copy); } catch { return; }
+        label.textContent = '已复制群号';
+        setTimeout(() => (label.textContent = original), 1500);
+      });
+    </script>
     <script>
       const q = document.getElementById('q') as HTMLInputElement;
       const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
