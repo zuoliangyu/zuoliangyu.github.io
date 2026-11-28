@@ -23,8 +23,8 @@ const BILIBILI = `https://space.bilibili.com/${BILIBILI_MID}`;
 const GITHUB_USER = 'zuoliangyu';
 const GITHUB = `https://github.com/${GITHUB_USER}`;
 const QQ_GROUP = '1019721429';
-// 哔哩哔哩接口不允许浏览器跨域，借用图灵完备攻略站上的 Netlify Function 转发（已开放跨域）
-const BILIBILI_API = `https://turing-complete-guide.netlify.app/api/bilibili?mid=${BILIBILI_MID}`;
+// 哔哩哔哩接口不允许浏览器跨域，经本站 Netlify Function 转发（已开放跨域）
+const BILIBILI_API = `/api/bilibili?mid=${BILIBILI_MID}`;
 
 // GitHub linguist 配色，用于卡片上的语言圆点
 const LANG_COLOR: Record<string, string> = {

@@ -40,8 +40,11 @@ jobs:
           path: dist
 
       # 同一份产物发布到 Netlify（主站 zuoliangyu.netlify.app）。两边都挂在根路径，无需重写。
+      # --functions 把 netlify/functions 里的 B 站头像代理一起发布。
       - name: 发布到 Netlify
-        run: npx --yes netlify-cli@26 deploy --prod --no-build --dir=dist --message "${{ github.sha }}"
+        run: >-
+          npx --yes netlify-cli@26 deploy --prod --no-build --dir=dist
+          --functions=netlify/functions --message "${{ github.sha }}"
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
