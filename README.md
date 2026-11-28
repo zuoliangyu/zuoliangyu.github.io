@@ -10,6 +10,8 @@
 
 填写了 `repo` 的条目，构建时会从 GitHub API 自动补全 star 数、语言和最近推送时间；工作流每天定时重建一次以刷新这些数据。
 
+页头的 GitHub 和哔哩哔哩卡片在浏览器里实时获取头像和昵称，换头像后不用改代码。哔哩哔哩接口不允许跨域，经[图灵完备攻略站](https://github.com/zuoliangyu/turing-complete-guide)的 Netlify Function `/api/bilibili` 转发；取不到时显示默认图标。交流群卡片点击即复制群号。
+
 ## 本地开发
 
 ```bash
