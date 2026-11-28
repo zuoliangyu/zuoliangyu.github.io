@@ -99,6 +99,17 @@
     - label: GitHub Pages
       url: https://zuoliangyu.github.io/Keil_Keygen_Web/
 
+- id: turing-complete-guide
+  name: 图灵完备图解攻略
+  category: 游戏攻略
+  url: https://turing-complete-guide.netlify.app/
+  repo: zuoliangyu/turing-complete-guide
+  summary: 《图灵完备》全 91 关图解攻略，每关有分级提示和方案讲解，并按通关存档一比一复刻游戏接线；附一键导入的通关存档。
+  tags: [图灵完备, 数字电路, 攻略]
+  mirrors:
+    - label: GitHub Pages
+      url: https://zuoliangyu.github.io/turing-complete-guide/
+
 - id: micu-ai-lib
   name: MICU AI 开放社区
   category: 社区
