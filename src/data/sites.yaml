@@ -99,14 +99,16 @@
     - label: GitHub Pages
       url: https://zuoliangyu.github.io/Keil_Keygen_Web/
 
-# Netlify 上线后：url 改为 https://ai-session-viewer.netlify.app/，并把 GitHub Pages 地址移到 mirrors
 - id: ai-session-viewer
   name: AI Session Viewer
   category: AI 工具
-  url: https://zuoliangyu.github.io/AI-Session-Viewer/
+  url: https://ai-session-viewer.netlify.app/
   repo: zuoliangyu/AI-Session-Viewer
   summary: Claude Code、Codex CLI、Grok CLI、Oh My Pi、Gemini CLI 与 Antigravity 本地会话的统一浏览器：全文搜索、Token 与花费统计、一键续聊，桌面端与 Web 版，只读本机文件不上传数据。
   tags: [Claude Code, Codex, 桌面应用, Tauri]
+  mirrors:
+    - label: GitHub Pages
+      url: https://zuoliangyu.github.io/AI-Session-Viewer/
 
 - id: turing-complete-guide
   name: 图灵完备图解攻略
