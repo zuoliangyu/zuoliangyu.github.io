@@ -17,6 +17,8 @@ const sites = await Promise.all(
 // 分类按 sites.yaml 中首次出现的顺序。
 const categories = [...new Set(sites.map((s) => s.category))];
 const grouped = categories.map((c) => ({ name: c, items: sites.filter((s) => s.category === c) }));
+// 精选按 star 从高到低
+const featured = sites.filter((s) => s.featured).sort((a, b) => (b.meta?.stars ?? 0) - (a.meta?.stars ?? 0));
 
 const BILIBILI_MID = '27619688';
 const BILIBILI = `https://space.bilibili.com/${BILIBILI_MID}`;
@@ -36,10 +38,39 @@ const LANG_COLOR: Record<string, string> = {
   Rust: '#dea584',
 };
 
-const totalStars = sites.reduce((n, s) => n + (s.meta?.stars ?? 0), 0);
 const buildTime = new Date();
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai' });
+const NEW_DAYS = 10; // 最近这么多天内有推送的站点标「新」
+
+// 日期统一按北京时间；今年的只显示月/日
+const dateParts = (iso: string) =>
+  Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value]),
+  );
+const thisYear = dateParts(buildTime.toISOString()).year;
+const fmtDate = (iso: string) => {
+  const p = dateParts(iso);
+  return `${p.year}/${p.month}/${p.day}`;
+};
+const fmtShort = (iso: string) => {
+  const p = dateParts(iso);
+  return p.year === thisYear ? `${p.month}/${p.day}` : `${p.year}/${p.month}/${p.day}`;
+};
+const isNew = (iso: string) => buildTime.getTime() - new Date(iso).getTime() <= NEW_DAYS * 864e5;
+
+const totalStars = sites.reduce((n, s) => n + (s.meta?.stars ?? 0), 0);
+const latestPush = sites.map((s) => s.meta?.pushedAt).filter((d): d is string => !!d).sort().at(-1);
+
+// 三列网格里最后一行不满时：剩 1 张占满一行，剩 2 张各占一半。筛选后由脚本重新计算。
+const widthClass = (i: number, n: number) => {
+  const r = n % 3;
+  if (r === 1 && i === n - 1) return 'w-full';
+  if (r === 2 && i >= n - 2) return 'w-half';
+  return '';
+};
+const iconOf = (s: { icon?: string; name: string }) => s.icon ?? s.name.slice(0, 1);
+const colorOf = (s: { color?: string }) => `--c:${s.color ?? 'var(--accent)'}`;
 ---
 
 <!doctype html>
@@ -53,88 +84,122 @@ const fmtDate = (iso: string) =>
     <link rel="icon" href="/favicon.ico" />
   </head>
   <body>
-    <header class="profile">
-      <img class="avatar" src="/avatar.webp" alt="左岚的头像" width="72" height="72" />
-      <div class="profile-text">
-        <h1>左岚的站点导航</h1>
-        <p class="stats">
-          <span>{sites.length} 个站点</span>
-          <span>{categories.length} 个分类</span>
-          {totalStars > 0 && <span>★ {totalStars}</span>}
-        </p>
+    <header class="hero">
+      <div class="wrap hero-inner">
+        <img class="avatar" src="/avatar.webp" alt="左岚的头像" width="84" height="84" />
+        <div class="intro">
+          <h1>左岚的站点导航</h1>
+          <p class="bio">电子信息工程 · 蓝桥杯 / 电赛备赛工具、嵌入式调试工具与 AI 小工具</p>
+          <nav class="social" aria-label="作者主页">
+            <a class="s-btn github" href={GITHUB}>
+              <span class="s-ava">
+                <img data-profile="github-avatar" src={`https://github.com/${GITHUB_USER}.png?size=48`} alt="" width="22" height="22" loading="lazy" />
+              </span>
+              <span data-profile="github-name">{GITHUB_USER}</span>
+            </a>
+            <a class="s-btn bilibili" href={BILIBILI}>
+              <span class="s-ava">
+                <img data-profile="bili-avatar" alt="" width="22" height="22" referrerpolicy="no-referrer" hidden />
+                <svg data-profile="bili-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 2.6a1 1 0 0 1 1.4 0L11 5h2l2.4-2.4a1 1 0 1 1 1.4 1.4L15.8 5H18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h2.2l-1-1a1 1 0 0 1 0-1.4ZM6 7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H6Zm2.5 4a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 8.5 11Zm7 0a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 15.5 11Z" /></svg>
+              </span>
+              <span data-profile="bili-name">哔哩哔哩</span>
+            </a>
+            <button type="button" class="s-btn group" data-copy={QQ_GROUP} title="点击复制群号">
+              <span class="s-ava">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-6 1.3-6 3.5V19h12v-2.5C14 14.3 10.7 13 8 13Zm8 0c-.3 0-.7 0-1.1.1 1.3.9 2.1 2 2.1 3.4V19h5v-2.5c0-2.2-3.3-3.5-6-3.5Z" /></svg>
+              </span>
+              <span data-copy-label>交流群</span>
+              <code>{QQ_GROUP}</code>
+            </button>
+          </nav>
+        </div>
+        <dl class="stats">
+          <div><dt>个站点</dt><dd>{sites.length}</dd></div>
+          {totalStars > 0 && <div><dt>Star</dt><dd>{totalStars}</dd></div>}
+          {latestPush && <div><dt>最近更新</dt><dd>{fmtShort(latestPush)}</dd></div>}
+        </dl>
       </div>
-      <nav class="social" aria-label="作者主页">
-        <a class="social-card github" href={GITHUB}>
-          <span class="social-avatar">
-            <img data-profile="github-avatar" src={`https://github.com/${GITHUB_USER}.png?size=96`} alt="" width="40" height="40" loading="lazy" />
-          </span>
-          <span class="social-text">
-            <strong data-profile="github-name">{GITHUB_USER}</strong>
-            <small>GitHub</small>
-          </span>
-        </a>
-        <a class="social-card bilibili" href={BILIBILI}>
-          <span class="social-avatar">
-            <img data-profile="bili-avatar" alt="" width="40" height="40" referrerpolicy="no-referrer" hidden />
-            <svg data-profile="bili-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 2.6a1 1 0 0 1 1.4 0L11 5h2l2.4-2.4a1 1 0 1 1 1.4 1.4L15.8 5H18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h2.2l-1-1a1 1 0 0 1 0-1.4ZM6 7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H6Zm2.5 4a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 8.5 11Zm7 0a1.25 1.25 0 0 1 1.25 1.25v1.5a1.25 1.25 0 1 1-2.5 0v-1.5A1.25 1.25 0 0 1 15.5 11Z" /></svg>
-          </span>
-          <span class="social-text">
-            <strong data-profile="bili-name">哔哩哔哩</strong>
-            <small>哔哩哔哩</small>
-          </span>
-        </a>
-        <button type="button" class="social-card group" data-copy={QQ_GROUP} title="点击复制群号">
-          <span class="social-avatar">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-6 1.3-6 3.5V19h12v-2.5C14 14.3 10.7 13 8 13Zm8 0c-.3 0-.7 0-1.1.1 1.3.9 2.1 2 2.1 3.4V19h5v-2.5c0-2.2-3.3-3.5-6-3.5Z" /></svg>
-          </span>
-          <span class="social-text">
-            <strong>{QQ_GROUP}</strong>
-            <small data-copy-label>交流群（QQ）· 点击复制</small>
-          </span>
-        </button>
-      </nav>
     </header>
 
     <div class="toolbar">
-      <div class="toolbar-inner">
-        <input id="q" type="search" placeholder="搜索名称、说明或标签…" autocomplete="off" aria-label="搜索站点" />
-        <nav class="chips" aria-label="分类筛选">
-          <button type="button" class="chip is-active" data-cat="">全部</button>
-          {grouped.map((g) => <button type="button" class="chip" data-cat={g.name}>{g.name}</button>)}
+      <div class="wrap toolbar-inner">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input id="q" type="search" placeholder="搜索名称、说明或标签…" autocomplete="off" aria-label="搜索站点" />
+        </label>
+        <nav class="seg" aria-label="分类筛选">
+          <button type="button" class="chip is-active" data-cat="" data-name="全部">全部<small>{sites.length}</small></button>
+          {grouped.map((g) => (
+            <button type="button" class="chip" data-cat={g.name} data-name={g.name}>{g.name}<small>{g.items.length}</small></button>
+          ))}
         </nav>
       </div>
     </div>
 
-    <main>
+    <main class="wrap">
+      {featured.length > 0 && (
+        <section id="featured" aria-labelledby="featured-title">
+          <h2 id="featured-title">精选<small>最受欢迎的几个</small></h2>
+          <div class="featured">
+            {featured.map((s) => (
+              <a class="feat" href={s.url} style={colorOf(s)}>
+                <span class="ico" aria-hidden="true">{iconOf(s)}</span>
+                <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                <h3>{s.name}</h3>
+                <p>{s.summary}</p>
+                <span class="feat-foot">
+                  <span>{s.meta ? `★ ${s.meta.stars}` : ''}</span>
+                  <span>{s.category}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       {grouped.map((g) => (
         <section class="group" data-group={g.name}>
-          <h2>{g.name}<span class="count">{g.items.length}</span></h2>
+          <h2>{g.name}<small>{g.items.length}</small></h2>
           <div class="grid">
-            {g.items.map((s) => (
+            {g.items.map((s, i) => (
               <article
-                class="card"
+                class:list={['card', widthClass(i, g.items.length)]}
+                style={colorOf(s)}
                 data-cat={s.category}
                 data-search={[s.name, s.summary, s.category, ...s.tags].join(' ').toLowerCase()}
               >
-                <h3><a href={s.url}>{s.name}</a></h3>
-                {s.meta && (
-                  <p class="meta">
-                    {s.meta.language && (
-                      <span>
-                        <i class="dot" style={`background:${LANG_COLOR[s.meta.language] ?? 'var(--muted)'}`}></i>
-                        {s.meta.language}
-                      </span>
+                <div class="head">
+                  <span class="ico" aria-hidden="true">{iconOf(s)}</span>
+                  <div class="head-text">
+                    <h3><a class="main" href={s.url}>{s.name}</a></h3>
+                    {s.meta && (
+                      <p class="meta">
+                        {s.meta.language && (
+                          <span>
+                            <i class="dot" style={`background:${LANG_COLOR[s.meta.language] ?? 'var(--faint)'}`}></i>
+                            {s.meta.language}
+                          </span>
+                        )}
+                        <span title="Star">★ {s.meta.stars}</span>
+                        <span title={`最近推送：${fmtDate(s.meta.pushedAt)}`}>{fmtShort(s.meta.pushedAt)} 更新</span>
+                        {isNew(s.meta.pushedAt) && <span class="new">新</span>}
+                      </p>
                     )}
-                    <span title="Star">★ {s.meta.stars}</span>
-                    <span title="最近推送">更新于 {fmtDate(s.meta.pushedAt)}</span>
-                  </p>
-                )}
+                  </div>
+                </div>
                 <p class="summary">{s.summary}</p>
-                {s.tags.length > 0 && <ul class="tags">{s.tags.map((t) => <li>{t}</li>)}</ul>}
-                <footer class="links">
-                  <a class="btn primary" href={s.url}>打开</a>
-                  {s.mirrors.map((m) => <a class="btn" href={m.url}>{m.label}</a>)}
-                  {s.source && <a class="btn" href={s.source}>源码</a>}
+                <footer class="bottom">
+                  {s.tags.length > 0 && <ul class="tags">{s.tags.map((t) => <li>{t}</li>)}</ul>}
+                  {s.mirrors.map((m) => (
+                    <a class="lnk" data-kind="mirror" href={m.url} title={`备用地址（${m.label}）`} aria-label={`${s.name} 备用地址（${m.label}）`}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg>
+                    </a>
+                  ))}
+                  {s.source && (
+                    <a class="lnk" data-kind="source" href={s.source} title="源码" aria-label={`${s.name} 源码`}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /></svg>
+                    </a>
+                  )}
                 </footer>
               </article>
             ))}
@@ -144,7 +209,7 @@ const fmtDate = (iso: string) =>
       <p id="empty" hidden>没有匹配的站点。</p>
     </main>
 
-    <footer class="site-footer">
+    <footer class="wrap site-footer">
       <span>© {buildTime.getFullYear()} 左岚</span>
       <a href={BILIBILI}>哔哩哔哩</a>
       <a href={GITHUB}>GitHub</a>
@@ -179,7 +244,7 @@ const fmtDate = (iso: string) =>
         $('bili-name').textContent = u.name;
         const img = $('bili-avatar');
         img.onload = () => { img.hidden = false; $('bili-icon').remove(); };
-        img.src = u.face + '@96w_96h_1c.webp';
+        img.src = u.face + '@64w_64h_1c.webp';
       }).catch(() => {});
       // 点击复制群号
       const group = document.querySelector('[data-copy]');
@@ -187,28 +252,44 @@ const fmtDate = (iso: string) =>
       const original = label.textContent;
       group.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(group.dataset.copy); } catch { return; }
-        label.textContent = '已复制群号';
+        label.textContent = '已复制';
         setTimeout(() => (label.textContent = original), 1500);
       });
     </script>
     <script>
       const q = document.getElementById('q') as HTMLInputElement;
       const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
-      const cards = [...document.querySelectorAll<HTMLElement>('.card')];
       const groups = [...document.querySelectorAll<HTMLElement>('.group')];
+      const featured = document.getElementById('featured');
       const empty = document.getElementById('empty')!;
       let cat = '';
+
+      // 与构建时的 widthClass 一致：按可见卡片重新计算最后一行的宽度
+      function relayout(cards: HTMLElement[]) {
+        const n = cards.length;
+        const r = n % 3;
+        cards.forEach((c, i) => {
+          c.classList.toggle('w-full', r === 1 && i === n - 1);
+          c.classList.toggle('w-half', r === 2 && i >= n - 2);
+        });
+      }
 
       function apply() {
         const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
         let shown = 0;
-        for (const c of cards) {
-          const ok =
-            (!cat || c.dataset.cat === cat) && terms.every((t) => c.dataset.search!.includes(t));
-          c.hidden = !ok;
-          if (ok) shown++;
+        for (const g of groups) {
+          const visible: HTMLElement[] = [];
+          for (const c of g.querySelectorAll<HTMLElement>('.card')) {
+            const ok = (!cat || c.dataset.cat === cat) && terms.every((t) => c.dataset.search!.includes(t));
+            c.hidden = !ok;
+            if (ok) visible.push(c);
+          }
+          g.hidden = visible.length === 0;
+          relayout(visible);
+          shown += visible.length;
         }
-        for (const g of groups) g.hidden = !g.querySelector('.card:not([hidden])');
+        // 筛选或搜索时收起精选，避免同一站点出现两次
+        if (featured) featured.hidden = !!cat || terms.length > 0;
         empty.hidden = shown > 0;
       }
 

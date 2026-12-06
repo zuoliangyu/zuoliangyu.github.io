@@ -164,6 +164,18 @@
     }
   }
 
+  /* 内容区两侧留白不够时缩小，少挡卡片 */
+  @media (max-width: 1480px) {
+    .mascot,
+    .figure {
+      width: 124px;
+    }
+
+    .mascot {
+      right: 12px;
+    }
+  }
+
   /* 窄屏上会挡住卡片，不显示 */
   @media (max-width: 767px) {
     .mascot,
@@ -283,20 +295,22 @@
     if (!t || t === lastTarget || root.contains(t) || t === summon) return;
     lastTarget = t;
 
-    const card = t.closest('.card');
+    const card = t.closest('.card, .feat');
     const href = t.getAttribute('href') ?? '';
-    if (card && (t.matches('h3 a') || t.matches('.btn.primary'))) {
+    if (card && t.matches('.main, .feat')) {
       say('要去看看{}吗？', card.querySelector('h3')!.textContent!.trim());
-    } else if (card && t.textContent!.trim() === '源码') {
+    } else if (t.matches('.lnk[data-kind="source"]')) {
       say('源码在这里，觉得好用就点个 Star 吧～');
-    } else if (card && t.matches('.btn')) {
+    } else if (t.matches('.lnk[data-kind="mirror"]')) {
       say('这是备用地址，主站打不开的话就点这里～');
     } else if (t.matches('.chip')) {
-      const name = t.textContent!.trim();
+      const name = (t as HTMLElement).dataset.name ?? '';
       if (name === '全部') say('看看全部站点吧～');
       else say('只看「{}」分类吗？', name);
     } else if (t.matches('#q')) {
       say('在找什么站点呢？名称、说明、标签都能搜哦～');
+    } else if (t.matches('[data-copy]')) {
+      say('点一下就能复制群号，欢迎来{}玩～', '交流群');
     } else if (href.includes('bilibili.com')) {
       say('这是主人的哔哩哔哩，记得一键三连喵！');
     } else if (href.includes('github.com')) {

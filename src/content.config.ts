@@ -8,6 +8,12 @@ const sites = defineCollection({
     category: z.string(),
     url: z.string().url(),
     summary: z.string(),
+    icon: z.string().optional(),
+    color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, 'color 应为 #rrggbb')
+      .optional(),
+    featured: z.boolean().default(false),
     repo: z
       .string()
       .regex(/^[\w.-]+\/[\w.-]+$/, 'repo 应为 owner/repo')
