@@ -43,6 +43,19 @@
     - label: GitHub Pages
       url: https://zuoliangyu.github.io/lanqiao-embedded-lab/
 
+- id: lanqiao-fpga-lab
+  name: 蓝桥杯 FPGA 在线实验台
+  category: 竞赛与学习
+  url: https://lanqiao-fpga-lab.netlify.app/
+  repo: zuoliangyu/lanqiao-fpga-lab
+  icon: 🧮
+  color: '#127870'
+  summary: CT137A（EP4CE6E22C8）浏览器仿真。载入 Quartus 导出的 .vo 功能网表，体验 18 讲实验、逻辑分析仪和课程自检。
+  tags: [FPGA, Verilog, 仿真]
+  mirrors:
+    - label: GitHub Pages
+      url: https://zuoliangyu.github.io/lanqiao-fpga-lab/
+
 - id: lanqiao-stc-pitfalls
   name: 蓝桥杯单片机踩坑知识库
   category: 竞赛与学习
